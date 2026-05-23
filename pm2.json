@@ -1,0 +1,27 @@
+{
+  "name": "planwise-api",
+  "script": "dist/main.js",
+  "instances": "1",
+  "exec_mode": "cluster",
+  "env_dev": {
+    "NODE_ENV": "dev",
+    "DB_WRITE_HOST": "localhost",
+    "DB_READ_HOST": "localhost",
+    "DB_PORT": "5432",
+    "DB_USER": "planwise",
+    "DB_PASSWORD": "planwise",
+    "DB_DATABASE": "planwise",
+    "REDIS_HOST": "localhost",
+    "REDIS_PORT": "6379",
+    "BULLBOARD_USER": "admin",
+    "BULLBOARD_PASSWORD": "password",
+    "JWT_SECRET": "secret",
+    "ACCESS_TOKEN_VALIDITY_DURATION_IN_SEC": "1800",
+    "JWT_REFRESH_TOKEN_EXPIRATION_IN_SEC": "7200",
+    "JWT_REFRESH_TOKEN_SECRET": "refresh",
+    "RESET_PASSWORD_TOKEN_EXPIRATION_IN_SEC": "86400000"
+  },
+  "env_prod": {
+    "NODE_ENV": "prod"
+  }
+}

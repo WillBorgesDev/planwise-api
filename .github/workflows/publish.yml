@@ -1,0 +1,14 @@
+name: Publish API to Develop Server
+
+run-name: ${{ github.event.commits[0].message }}
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    uses: pagstar/infraestrutura/.github/workflows/deploy-api-node-ssh.yml@main
+    with:
+      node-version: "['22.19.0']"
+    secrets: inherit

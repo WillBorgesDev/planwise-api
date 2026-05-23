@@ -1,0 +1,62 @@
+services:
+  planwise-api:
+    container_name: planwise-api
+    build:
+      context: .
+      target: local
+      dockerfile: Dockerfile
+      args:
+        NODE_ENV: local
+    command: npm run start:local
+    ports:
+      - 3000:3000
+    networks:
+      - planwise-network
+    depends_on:
+      - planwise-db
+      - planwise-redis
+    volumes:
+      - .:/usr/src/app
+    env_file:
+      - ./.env.local
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2048M
+
+  planwise-db:
+    container_name: planwise-db
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin
+      - POSTGRES_DB=planwise
+    volumes:
+      - 'planwise-db:/var/lib/postgresql/data:rw'
+    ports:
+      - 5432:5432
+    networks:
+      - planwise-network
+
+  planwise-redis:
+    container_name: planwise-redis
+    image: redis:alpine
+    restart: always
+    ports:
+      - 6379:6379
+    networks:
+      - planwise-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+networks:
+  planwise-network:
+    driver: bridge
+
+volumes:
+  planwise-db: {}

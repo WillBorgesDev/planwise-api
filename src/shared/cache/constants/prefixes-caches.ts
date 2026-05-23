@@ -1,0 +1,4 @@
+export enum CachePrefixesType {
+  RATE_LIMIT = '_REPLACE_RATE_LIMIT',
+  REFRESH_TOKEN = '_REPLACE_REFRESH_TOKEN',
+}

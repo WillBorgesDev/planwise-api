@@ -1,0 +1,95 @@
+version: 2.1
+
+orbs:
+  discord: antonioned/discord@0.1.0
+
+jobs:
+  quality:
+    working_directory: ~/repo
+    docker:
+      - image: cimg/node:22.19.0
+    steps:
+      - checkout
+      - setup_remote_docker:
+          version: docker24
+      - restore_cache:
+          keys:
+            - npm-cache-{{ checksum "package-lock.json" }}
+            - npm-cache-
+      - run:
+          name: Install dependencies
+          command: npm install
+      - save_cache:
+          key: npm-cache-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+      - run:
+          name: Run build
+          command: npm run build
+      - run:
+          name: Run lint
+          command: npm run lint
+      - discord/status:
+          fail_only: true
+          failure_message: ':x: **${CIRCLE_USERNAME}**: Erro ao verificar critérios de qualidade PLANWISE-API (Branch: ${CIRCLE_BRANCH}) :x:'
+          webhook: '${WEBHOOK_URL}'
+
+  deploy:
+    working_directory: ~/repo
+    docker:
+      - image: alpine:3.18
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Install SSH
+          command: |
+            apk add --no-cache openssh curl jq bash ca-certificates
+      - run:
+          name: Configurar SSH
+          command: |
+            if [ $CIRCLE_BRANCH = 'main' ]; then
+              mkdir -p ~/.ssh
+              echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+              chmod 600 ~/.ssh/id_rsa
+              ssh-keyscan -H $MGC_SERVER_PRD_HOST >> ~/.ssh/known_hosts
+            fi
+            if [ $CIRCLE_BRANCH = 'develop' ]; then
+              mkdir -p ~/.ssh
+              echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+              chmod 600 ~/.ssh/id_rsa
+              ssh-keyscan -H $MGC_SERVER_DEV_HOST >> ~/.ssh/known_hosts
+            fi
+      - run:
+          name: Deployment
+          command: |
+            if [ $CIRCLE_BRANCH = 'main' ]; then
+              ssh -o ServerAliveInterval=60 $MGC_SERVER_PRD_USER@$MGC_SERVER_PRD_HOST "bash -l -c '~/deploy_api.sh'"
+            fi
+            if [ $CIRCLE_BRANCH = 'develop' ]; then
+              ssh -o ServerAliveInterval=60 $MGC_SERVER_DEV_USER@$MGC_SERVER_DEV_HOST "bash -l -c '~/deploy_api.sh'"
+            fi
+          no_output_timeout: 1440m
+      - discord/status:
+          fail_only: false
+          failure_message: ':x: **${CIRCLE_USERNAME}**: erro ao realizar deploy da PLANWISE-API: "${GIT_COMMIT_DESC}" (Branch: ${CIRCLE_BRANCH}). :x:'
+          success_message: ':white_check_mark: **${CIRCLE_USERNAME}**: deploy do projeto PLANWISE-API: "${GIT_COMMIT_DESC}" (Branch: ${CIRCLE_BRANCH}) realizado com sucesso. :white_check_mark:'
+          webhook: '${WEBHOOK_URL}'
+
+workflows:
+  build_and_deploy:
+    jobs:
+      - quality:
+          filters:
+            branches:
+              only:
+                #- main
+                - develop
+      - deploy:
+          requires:
+            - quality
+          filters:
+            branches:
+              only:
+                #- main
+                - develop
